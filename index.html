@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - 自动保存</title>
+</head>
+<body>
+    <div class="todo-app">
+        <div class="title">Todo App</div>
+        <div class="todo-form">
+            <input class='todo-input' type="text" placeholder="添加待办事项">
+            <div class="todo-button">添加</div>
+        </div>
+        <div class="todo-list" id="todoList">
+            <!-- 待办事项会动态添加到这里 -->
+        </div>
+    </div>  
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .todo-input::placeholder{
+        color: #999;
+        font-size: 14px;
+        font-style: italic;
+    }
+    
+    .completed{
+        text-decoration: line-through;
+        opacity: 0.4;
+    }
+    
+    .del{
+        color: red;
+        cursor: pointer;
+        user-select: none;
+    }
+    
+    .item{
+       align-items: center;
+       justify-content: space-between;
+       display: flex;
+       box-sizing: border-box;
+       width: 80%; 
+       min-height: 50px;
+       margin: 8px auto;
+       padding: 16px;
+       border-radius: 20px;
+       box-shadow: rgba(149,157,165,0.2) 0px 8px 20px;
+       transition: all 0.3s ease;
+    }
+
+    .item:hover {
+        box-shadow: rgba(149,157,165,0.3) 0px 8px 24px;
+        transform: translateY(-2px);
+    }
+
+    .item input[type="checkbox"] {
+        cursor: pointer;
+        margin-right: 10px;
+        width: 18px;
+        height: 18px;
+    }
+
+    .item .name {
+        word-break: break-word;
+    }
+    
+    .todo-button{
+        outline: none;
+        cursor: pointer;
+        user-select: none;
+        box-sizing: border-box;
+        color: #ffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100px;
+        height: 55px;
+        border-radius: 0 20px 20px 0;
+        text-align: center;
+        background: linear-gradient(
+            to left,
+            rgb(30, 1, 1),
+            rgb(107, 2, 2)
+        );
+        transition: all 0.3s ease;
+    }
+
+    .todo-button:hover {
+        background: linear-gradient(
+            to left,
+            rgb(40, 5, 5),
+            rgb(127, 10, 10)
+        );
+        transform: scale(1.02);
+    }
+
+    .todo-button:active {
+        transform: scale(0.98);
+    }
+    
+    .todo-input{
+        flex: 1;
+        border: 1px solid #dfe1e5;
+        outline: none;
+        height: 50px;
+        border-radius: 20px 0 0 20px;
+        padding-left: 2%;
+        font-size: 14px;
+    }
+
+    .todo-input:focus {
+        border-color: rgb(107, 2, 2);
+    }
+    
+    body {
+        background: linear-gradient(
+            to left,
+            rgb(30, 1, 1),
+            rgb(107, 2, 2)
+        );
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    
+    .todo-app {
+        width: 98%;
+        max-width: 800px;
+        min-height: 500px;
+        background-color: #ffff;
+        border-radius: 10px;
+        margin: 40px auto;
+        box-sizing: border-box;
+        padding: 30px 0;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+    
+    .title{
+        font-size: 30px;
+        text-align: center;
+        font-weight: 700;
+        margin-bottom: 20px;
+        color: rgb(107, 2, 2);
+    }
+    
+    .todo-form{
+        margin: 10px auto;
+        display: flex; 
+        width: 80%;
+        align-items: center;
+        gap: 0px;
+        margin-bottom: 30px;
+    }
+
+    .empty-message {
+        text-align: center;
+        color: #999;
+        padding: 40px 20px;
+        font-size: 16px;
+    }
+</style>
+
+<script>
+    // 获取元素
+    const todoInput = document.querySelector('.todo-input');
+    const todoButton = document.querySelector('.todo-button');
+    const todoList = document.getElementById('todoList');
+
+    // 从 localStorage 加载数据
+    function loadTodos() {
+        const savedTodos = localStorage.getItem('todos');
+        if (savedTodos) {
+            try {
+                const todos = JSON.parse(savedTodos);
+                todos.forEach(todo => {
+                    createTodoElement(todo.text, todo.completed);
+                });
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+        updateEmptyMessage();
+    }
+
+    // 保存数据到 localStorage
+    function saveTodos() {
+        const todos = [];
+        const items = todoList.querySelectorAll('.item');
+        
+        items.forEach(item => {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            const text = item.querySelector('.name').textContent;
+            todos.push({
+                text: text,
+                completed: checkbox.checked
+            });
+        });
+        
+        localStorage.setItem('todos', JSON.stringify(todos));
+        console.log('✅ 数据已保存!');
+    }
+
+    // 创建待办事项元素
+    function createTodoElement(text, completed = false) {
+        const newItem = document.createElement('div');
+        newItem.className = 'item';
+        if (completed) {
+            newItem.classList.add('completed');
+        }
+        
+        newItem.innerHTML = `
+            <div style="display: flex; align-items: center; flex: 1;">
+                <input type="checkbox" ${completed ? 'checked' : ''}>
+                <span class="name">${text}</span>
+            </div>
+            <div class="del">删除</div>
+        `;
+
+        todoList.appendChild(newItem);
+        attachEventListeners(newItem);
+        return newItem;
+    }
+
+    // 添加待办事项
+    function addTodo() {
+        const todoText = todoInput.value.trim();
+        
+        if (todoText === '') {
+            alert('请输入待办事项!');
+            return;
+        }
+
+        createTodoElement(todoText, false);
+        todoInput.value = '';
+        saveTodos(); // 保存数据
+        updateEmptyMessage();
+    }
+
+    // 为待办事项添加事件监听
+    function attachEventListeners(item) {
+        // 复选框事件
+        const checkbox = item.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                item.classList.add('completed');
+            } else {
+                item.classList.remove('completed');
+            }
+            saveTodos(); // 保存数据
+        });
+
+        // 删除按钮事件
+        const delButton = item.querySelector('.del');
+        delButton.addEventListener('click', function() {
+            if (confirm('确定要删除这个待办事项吗?')) {
+                item.remove();
+                saveTodos(); // 保存数据
+                updateEmptyMessage();
+            }
+        });
+    }
+
+    // 更新空状态提示
+    function updateEmptyMessage() {
+        const items = todoList.querySelectorAll('.item');
+        const existingMessage = todoList.querySelector('.empty-message');
+        
+        if (items.length === 0) {
+            if (!existingMessage) {
+                const emptyMessage = document.createElement('div');
+                emptyMessage.className = 'empty-message';
+                emptyMessage.textContent = '还没有待办事项，添加一个吧！';
+                todoList.appendChild(emptyMessage);
+            }
+        } else {
+            if (existingMessage) {
+                existingMessage.remove();
+            }
+        }
+    }
+
+    // 点击按钮添加
+    todoButton.addEventListener('click', addTodo);
+
+    // 按回车键添加
+    todoInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            addTodo();
+        }
+    });
+
+    // 页面加载时，从 localStorage 读取数据
+    window.addEventListener('DOMContentLoaded', function() {
+        loadTodos();
+        console.log('📂 数据已加载!');
+    });
+
+    // 页面关闭前自动保存（备份机制）
+    window.addEventListener('beforeunload', function() {
+        saveTodos();
+    });
+</script>
+</body>
+</html>
+        });
+    }
+
+    
+</script>
+</body>
+</html>
